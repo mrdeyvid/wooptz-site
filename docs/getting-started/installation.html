@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Installation · Woocommerce DB Optimizer Docs</title>
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/docs.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="docs-header">
+    <a href="../index.html" class="docs-header__brand">
+      <img src="../assets/logo.svg" alt="" width="32" height="32">
+      <span>Woocommerce DB Optimizer</span>
+    </a>
+    <span class="docs-header__sep" aria-hidden="true"></span>
+    <span class="docs-header__label">Documentation</span>
+    <div class="docs-header__actions">
+      <div class="docs-search">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="docs-search" placeholder="Search docs…" aria-label="Search documentation">
+      </div>
+      <a href="../../site/index.html" class="btn btn--ghost">Website</a>
+      <a href="../../site/index.html#pricing" class="btn btn--primary">Get PRO · $59/yr</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="docs-sidebar" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <aside class="docs-sidebar" id="docs-sidebar">
+      <nav class="nav-group"><p class="nav-group__title">Getting started</p><ul>
+        <li><a href="../index.html" data-nav>Overview</a></li>
+        <li><a href="installation.html" data-nav>Installation</a></li>
+        <li><a href="first-run.html" data-nav>First run</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Free features</p><ul>
+        <li><a href="../free/health-score.html" data-nav>Health Score</a></li>
+        <li><a href="../free/database-overview.html" data-nav>Database Overview</a></li>
+        <li><a href="../free/autoload-weight.html" data-nav>Autoload Weight</a></li>
+        <li><a href="../free/quick-clean.html" data-nav>Quick Clean</a></li>
+        <li><a href="../free/index-advisor.html" data-nav>Index Advisor</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">License &amp; PRO</p><ul>
+        <li><a href="../license/index.html" data-nav>Purchase &amp; activate</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">PRO features</p><ul>
+        <li><a href="../pro/autopilot.html" data-nav>Autopilot</a></li>
+        <li><a href="../pro/order-cleanup.html" data-nav>Order Cleanup</a></li>
+        <li><a href="../pro/orphan-metadata.html" data-nav>Orphan Metadata</a></li>
+        <li><a href="../pro/optimize-tables.html" data-nav>Optimize Tables</a></li>
+        <li><a href="../pro/orphan-media.html" data-nav>Orphan Media</a></li>
+        <li><a href="../pro/autoload-manager.html" data-nav>Autoload Manager</a></li>
+        <li><a href="../pro/apply-indexes.html" data-nav>Apply Indexes</a></li>
+        <li><a href="../pro/backups-restore.html" data-nav>Backups &amp; Restore</a></li>
+        <li><a href="../pro/weekly-report.html" data-nav>Weekly Report</a></li>
+        <li><a href="../pro/priority-support.html" data-nav>Priority Support</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Guides</p><ul>
+        <li><a href="../safety/best-practices.html" data-nav>Safety &amp; best practices</a></li>
+        <li><a href="../troubleshooting/index.html" data-nav>Troubleshooting</a></li>
+        <li><a href="../technical/architecture.html" data-nav>Architecture</a></li>
+      </ul></nav>
+    </aside>
+    <main class="docs-main" id="main-content">
+      <div class="docs-content">
+        <p class="eyebrow">Getting started</p>
+        <h1>Installation</h1>
+        <p class="lead">Install Woocommerce DB Optimizer on any WordPress site running WooCommerce 7.0 or later.</p>
+
+        <h2>Requirements</h2>
+        <ul>
+          <li><strong>WordPress</strong> 6.0 or newer</li>
+          <li><strong>PHP</strong> 8.0 or newer</li>
+          <li><strong>WooCommerce</strong> 7.0 or newer (active)</li>
+          <li><strong>Permissions</strong> — only administrators (<code>manage_options</code>) can access the plugin</li>
+        </ul>
+
+        <h2>Install from ZIP</h2>
+        <ol class="steps">
+          <li><strong>Download</strong> the plugin ZIP from the WordPress.org repository or your purchase email.</li>
+          <li>In WordPress admin, go to <strong>Plugins → Add New → Upload Plugin</strong>.</li>
+          <li>Select the ZIP file and click <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
+          <li>Confirm WooCommerce is active — the plugin requires it to run diagnostics and WooCommerce-specific cleanups.</li>
+        </ol>
+
+        <h2>Where to find it</h2>
+        <p>After activation, a new menu item <strong>DB Optimizer</strong> appears in the WordPress sidebar, below WooCommerce. The dashboard opens on the main tab with your Health Score and cleanup tools.</p>
+
+        <div class="callout callout--info">
+          <span class="callout__title">Multisite</span>
+          <p>Install and activate on each site where you want database optimization. License activation is per site.</p>
+        </div>
+
+        <nav class="nav-prev-next">
+          <a href="../index.html"><span class="label">Previous</span><span class="title">Overview</span></a>
+          <a href="first-run.html" class="next"><span class="label">Next</span><span class="title">First run</span></a>
+        </nav>
+        <footer class="docs-footer"><span>© 2026 Deyvid Henrique Pereira</span><a href="https://wooptz.online">wooptz.online</a></footer>
+      </div>
+    </main>
+  </div>
+  <script src="../js/docs.js"></script>
+</body>
+</html>

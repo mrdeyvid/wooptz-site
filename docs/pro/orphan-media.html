@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orphan Media · Woocommerce DB Optimizer Docs</title>
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/docs.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="docs-header">
+    <a href="../index.html" class="docs-header__brand"><img src="../assets/logo.svg" alt="" width="32" height="32"><span>Woocommerce DB Optimizer</span></a>
+    <span class="docs-header__sep"></span><span class="docs-header__label">Documentation</span>
+    <div class="docs-header__actions">
+      <div class="docs-search"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="docs-search" placeholder="Search docs…"></div>
+      <a href="../../site/index.html" class="btn btn--ghost">Website</a>
+      <a href="../site/index.html#pricing" class="btn btn--primary">Get PRO · $59/yr</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="docs-sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <aside class="docs-sidebar" id="docs-sidebar">
+      <nav class="nav-group"><p class="nav-group__title">Getting started</p><ul>
+        <li><a href="../index.html" data-nav>Overview</a></li><li><a href="../getting-started/installation.html" data-nav>Installation</a></li><li><a href="../getting-started/first-run.html" data-nav>First run</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Free features</p><ul>
+        <li><a href="../free/health-score.html" data-nav>Health Score</a></li><li><a href="../free/database-overview.html" data-nav>Database Overview</a></li><li><a href="../free/autoload-weight.html" data-nav>Autoload Weight</a></li><li><a href="../free/quick-clean.html" data-nav>Quick Clean</a></li><li><a href="../free/index-advisor.html" data-nav>Index Advisor</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">License &amp; PRO</p><ul><li><a href="../license/index.html" data-nav>Purchase &amp; activate</a></li></ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">PRO features</p><ul>
+        <li><a href="../pro/autopilot.html" data-nav>Autopilot</a></li><li><a href="../pro/order-cleanup.html" data-nav>Order Cleanup</a></li><li><a href="../pro/orphan-metadata.html" data-nav>Orphan Metadata</a></li><li><a href="../pro/optimize-tables.html" data-nav>Optimize Tables</a></li><li><a href="../pro/orphan-media.html" data-nav>Orphan Media</a></li><li><a href="../pro/autoload-manager.html" data-nav>Autoload Manager</a></li><li><a href="../pro/apply-indexes.html" data-nav>Apply Indexes</a></li><li><a href="../pro/backups-restore.html" data-nav>Backups &amp; Restore</a></li><li><a href="../pro/weekly-report.html" data-nav>Weekly Report</a></li><li><a href="../pro/priority-support.html" data-nav>Priority Support</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Guides</p><ul>
+        <li><a href="../safety/best-practices.html" data-nav>Safety &amp; best practices</a></li><li><a href="../troubleshooting/index.html" data-nav>Troubleshooting</a></li><li><a href="../technical/architecture.html" data-nav>Architecture</a></li>
+      </ul></nav>
+    </aside>
+    <main class="docs-main" id="main-content">
+      <div class="docs-content">
+        <p class="eyebrow">PRO features</p>
+        <h1>Orphan Media</h1>
+        <p class="lead">Clean orphaned attachment records. Files on disk are never deleted.</p>
+<p class="badge-pro">PRO</p>
+        <p>Removes attachment posts whose parent was deleted and that are not set as a featured image anywhere. This cleans bloated <code>wp_posts</code> and <code>wp_postmeta</code> rows.</p>
+        <div class="callout callout--tip"><span class="callout__title">Files stay on disk</span><p>Orphan Media only removes database records. Your actual image and media files in <code>wp-content/uploads</code> are preserved.</p></div>
+        <p>Automatic backup runs before deletion. See <a href="backups-restore.html">Backups &amp; Restore</a>.</p>
+        <nav class="nav-prev-next">
+          <a href="optimize-tables.html"><span class="label">Previous</span><span class="title">Optimize Tables</span></a>
+          <a href="autoload-manager.html" class="next"><span class="label">Next</span><span class="title">Autoload Manager</span></a>
+        </nav>
+        <footer class="docs-footer"><span>© 2026 Deyvid Henrique Pereira</span><a href="https://wooptz.online">wooptz.online</a></footer>
+      </div>
+    </main>
+  </div>
+  <script src="../js/docs.js"></script>
+</body>
+</html>

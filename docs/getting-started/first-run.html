@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First run · Woocommerce DB Optimizer Docs</title>
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/docs.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <header class="docs-header">
+    <a href="../index.html" class="docs-header__brand"><img src="../assets/logo.svg" alt="" width="32" height="32"><span>Woocommerce DB Optimizer</span></a>
+    <span class="docs-header__sep"></span><span class="docs-header__label">Documentation</span>
+    <div class="docs-header__actions">
+      <div class="docs-search"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="search" id="docs-search" placeholder="Search docs…"></div>
+      <a href="../../site/index.html" class="btn btn--ghost">Website</a>
+      <a href="../../site/index.html#pricing" class="btn btn--primary">Get PRO · $59/yr</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="docs-sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <aside class="docs-sidebar" id="docs-sidebar">
+      <nav class="nav-group"><p class="nav-group__title">Getting started</p><ul>
+        <li><a href="../index.html" data-nav>Overview</a></li><li><a href="installation.html" data-nav>Installation</a></li><li><a href="first-run.html" data-nav>First run</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Free features</p><ul>
+        <li><a href="../free/health-score.html" data-nav>Health Score</a></li><li><a href="../free/database-overview.html" data-nav>Database Overview</a></li><li><a href="../free/autoload-weight.html" data-nav>Autoload Weight</a></li><li><a href="../free/quick-clean.html" data-nav>Quick Clean</a></li><li><a href="../free/index-advisor.html" data-nav>Index Advisor</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">License &amp; PRO</p><ul><li><a href="../license/index.html" data-nav>Purchase &amp; activate</a></li></ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">PRO features</p><ul>
+        <li><a href="../pro/autopilot.html" data-nav>Autopilot</a></li><li><a href="../pro/order-cleanup.html" data-nav>Order Cleanup</a></li><li><a href="../pro/orphan-metadata.html" data-nav>Orphan Metadata</a></li><li><a href="../pro/optimize-tables.html" data-nav>Optimize Tables</a></li><li><a href="../pro/orphan-media.html" data-nav>Orphan Media</a></li><li><a href="../pro/autoload-manager.html" data-nav>Autoload Manager</a></li><li><a href="../pro/apply-indexes.html" data-nav>Apply Indexes</a></li><li><a href="../pro/backups-restore.html" data-nav>Backups &amp; Restore</a></li><li><a href="../pro/weekly-report.html" data-nav>Weekly Report</a></li><li><a href="../pro/priority-support.html" data-nav>Priority Support</a></li>
+      </ul></nav>
+      <nav class="nav-group"><p class="nav-group__title">Guides</p><ul>
+        <li><a href="../safety/best-practices.html" data-nav>Safety &amp; best practices</a></li><li><a href="../troubleshooting/index.html" data-nav>Troubleshooting</a></li><li><a href="../technical/architecture.html" data-nav>Architecture</a></li>
+      </ul></nav>
+    </aside>
+    <main class="docs-main" id="main-content">
+      <div class="docs-content">
+        <p class="eyebrow">Getting started</p>
+        <h1>First run</h1>
+        <p class="lead">Open DB Optimizer once after install. Your first Health Score tells you what's slowing the store and what's safe to clean.</p>
+
+        <h2>Step 1 — Open the dashboard</h2>
+        <p>Go to <strong>DB Optimizer</strong> in the WordPress sidebar. The main dashboard loads automatically with diagnostics — no configuration required.</p>
+
+        <h2>Step 2 — Read your Health Score</h2>
+        <p>The <a href="../free/health-score.html">Health Score</a> (0–100) summarizes database health. A badge shows the rating:</p>
+        <ul class="pill-list">
+          <li>Excellent (90+)</li>
+          <li>Good (75–89)</li>
+          <li>Fair (50–74)</li>
+          <li>Needs attention (&lt;50)</li>
+        </ul>
+        <p>Below the score, factor bars show what's dragging the number down — autoload weight, Action Scheduler backlog, transients, revisions, and more.</p>
+
+        <h2>Step 3 — Review database size</h2>
+        <p>Check the <a href="../free/database-overview.html">Database Overview</a> pie chart and the Diagnostics tab for per-table sizes. This helps you spot bloated tables before running any cleanup.</p>
+
+        <h2>Step 4 — Run a safe Quick Clean</h2>
+        <p>Start with low-risk cleanups from <a href="../free/quick-clean.html">Quick Clean</a>:</p>
+        <ol>
+          <li><strong>Expired transients</strong> — safe on every store</li>
+          <li><strong>Post revisions</strong> — removes old draft copies</li>
+          <li><strong>WooCommerce logs</strong> — entries older than 30 days</li>
+        </ol>
+        <p>Each cleanup shows rows removed and MB freed. If a cleanup finds nothing, it reports zero — that's normal.</p>
+
+        <div class="callout callout--tip">
+          <span class="callout__title">Recommended next step</span>
+          <p>Before deleting orders or running PRO cleanups, read <a href="../safety/best-practices.html">Safety &amp; best practices</a>. Test on staging if your store is high-traffic.</p>
+        </div>
+
+        <nav class="nav-prev-next">
+          <a href="installation.html"><span class="label">Previous</span><span class="title">Installation</span></a>
+          <a href="../free/health-score.html" class="next"><span class="label">Next</span><span class="title">Health Score</span></a>
+        </nav>
+        <footer class="docs-footer"><span>© 2026 Deyvid Henrique Pereira</span><a href="https://wooptz.online">wooptz.online</a></footer>
+      </div>
+    </main>
+  </div>
+  <script src="../js/docs.js"></script>
+</body>
+</html>

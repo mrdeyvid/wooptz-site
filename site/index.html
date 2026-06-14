@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Woocommerce DB Optimizer · Clean Your WooCommerce Database</title>
+  <meta name="description" content="Clean and optimize your WooCommerce database: orders, HPOS, Action Scheduler, orphaned metadata, autoload. Automatic backups before every risky operation. Free + PRO ($59/yr).">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            spotify: {
+              green: '#1ed760',
+              'green-dark': '#1db954',
+              black: '#121212',
+              surface: '#181818',
+              mid: '#1f1f1f',
+              card: '#252525',
+              'card-alt': '#272727',
+              silver: '#b3b3b3',
+              border: '#4d4d4d',
+              'border-light': '#7c7c7c',
+              negative: '#f3727f',
+              warning: '#ffa42b',
+              info: '#539df5',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Helvetica Neue', 'helvetica', 'arial', 'sans-serif'],
+          },
+          boxShadow: {
+            'spotify-heavy': '0 8px 24px rgba(0,0,0,0.5)',
+            'spotify-medium': '0 8px 8px rgba(0,0,0,0.3)',
+            'spotify-inset': 'rgb(18,18,18) 0px 1px 0px, rgb(124,124,124) 0px 0px 0px 1px inset',
+          },
+          letterSpacing: {
+            'btn': '0.1em',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @property --score {
+      syntax: '<number>';
+      inherits: false;
+      initial-value: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: #121212;
+      pointer-events: none;
+    }
+    .bg-ambient::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.35;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px 128px;
+      mix-blend-mode: overlay;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 55vw;
+      height: 55vw;
+      max-width: 680px;
+      max-height: 680px;
+      top: -12%;
+      left: -8%;
+      background: radial-gradient(circle, rgba(30, 215, 96, 0.22) 0%, transparent 70%);
+      animation: drift-a 22s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 45vw;
+      height: 45vw;
+      max-width: 520px;
+      max-height: 520px;
+      top: 35%;
+      right: -10%;
+      background: radial-gradient(circle, rgba(83, 157, 245, 0.14) 0%, transparent 70%);
+      animation: drift-b 28s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 38vw;
+      height: 38vw;
+      max-width: 440px;
+      max-height: 440px;
+      bottom: 5%;
+      left: 25%;
+      background: radial-gradient(circle, rgba(30, 215, 96, 0.1) 0%, transparent 70%);
+      animation: drift-c 26s ease-in-out infinite;
+    }
+    @keyframes drift-a {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(4%, 6%) scale(1.06); }
+    }
+    @keyframes drift-b {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-5%, 4%) scale(1.08); }
+    }
+    @keyframes drift-c {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(3%, -5%) scale(1.05); }
+    }
+    .section-panel {
+      position: relative;
+      isolation: isolate;
+    }
+    .section-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .section-panel.is-visible::before { opacity: 1; }
+    .section-panel-alt::before {
+      background:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(30, 215, 96, 0.06) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(24, 24, 24, 0.55) 0%, rgba(18, 18, 18, 0) 100%);
+    }
+    .section-panel-warm::before {
+      background:
+        radial-gradient(ellipse 60% 40% at 80% 50%, rgba(83, 157, 245, 0.05) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 35% at 10% 80%, rgba(30, 215, 96, 0.04) 0%, transparent 50%);
+    }
+    .hero-glow {
+      background:
+        radial-gradient(ellipse 70% 55% at 65% 40%, rgba(30, 215, 96, 0.12) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 20% 60%, rgba(83, 157, 245, 0.06) 0%, transparent 60%);
+    }
+    .card-glow {
+      transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .card-glow:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(30, 215, 96, 0.08);
+    }
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.08s; }
+    .reveal-delay-2 { transition-delay: 0.16s; }
+    .reveal-delay-3 { transition-delay: 0.24s; }
+    .reveal-delay-4 { transition-delay: 0.32s; }
+    .hero-enter {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: hero-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .hero-enter-1 { animation-delay: 0.05s; }
+    .hero-enter-2 { animation-delay: 0.15s; }
+    .hero-enter-3 { animation-delay: 0.25s; }
+    .hero-enter-4 { animation-delay: 0.35s; }
+    .hero-enter-5 { animation-delay: 0.45s; }
+    @keyframes hero-in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-dot {
+      animation: pulse-dot 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+    .gauge-ring {
+      background: conic-gradient(#1ed760 calc(var(--score) * 1%), #272727 0);
+    }
+    .gauge-ring.animate {
+      animation: gauge-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes gauge-draw {
+      to { --score: 62; }
+    }
+    .bar-fill {
+      transform-origin: left;
+      transform: scaleX(0);
+      transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill.is-visible { transform: scaleX(1); }
+    .mock-glow {
+      animation: mock-pulse 5s ease-in-out infinite;
+    }
+    @keyframes mock-pulse {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+    .faq-answer {
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease;
+    }
+    .faq-answer.open {
+      grid-template-rows: 1fr;
+    }
+    .faq-answer > div {
+      overflow: hidden;
+    }
+    .compare-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .compare-table {
+      min-width: 640px;
+      border-collapse: collapse;
+    }
+    .compare-table th,
+    .compare-table td {
+      vertical-align: middle;
+    }
+    .compare-table .compare-pro-col {
+      background-color: rgba(30, 215, 96, 0.04);
+    }
+    .compare-table .compare-pro-col-strong {
+      background-color: rgba(30, 215, 96, 0.07);
+    }
+    .compare-table .compare-cat-row td {
+      background-color: rgba(31, 31, 31, 0.65);
+    }
+    .compare-table tr[data-pro-only="true"] td:first-child {
+      background: linear-gradient(90deg, rgba(30, 215, 96, 0.06) 0%, transparent 70%);
+    }
+    .compare-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .compare-badge-partial {
+      background-color: rgba(255, 164, 43, 0.15);
+      color: #ffa42b;
+    }
+    .compare-badge-pro {
+      background-color: rgba(30, 215, 96, 0.15);
+      color: #1ed760;
+    }
+    .compare-badge-flagship {
+      background-color: rgba(30, 215, 96, 0.15);
+      color: #1ed760;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .compare-feature-name {
+      display: block;
+      font-weight: 600;
+      color: #fff;
+    }
+    .compare-feature-desc {
+      display: block;
+      font-size: 0.75rem;
+      color: #b3b3b3;
+      margin-top: 0.125rem;
+      line-height: 1.4;
+    }
+    .compare-icon {
+      display: block;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin: 0 auto;
+    }
+    .compare-icon-check { color: #1ed760; }
+    .compare-icon-no { color: #4d4d4d; }
+    .compare-table th:first-child,
+    .compare-table td:first-child {
+      width: 45%;
+    }
+    .compare-table th:nth-child(2),
+    .compare-table td:nth-child(2),
+    .compare-table th:nth-child(3),
+    .compare-table td:nth-child(3) {
+      width: 27.5%;
+    }
+    .compare-pro-card {
+      border-color: rgba(30, 215, 96, 0.4);
+    }
+    .compare-cta-row td {
+      background-color: #181818;
+    }
+    .compare-cta-row td.compare-pro-col-strong {
+      background-color: rgba(30, 215, 96, 0.07);
+    }
+    .compare-cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 140px;
+    }
+    .compare-feature-name .compare-badge-flagship {
+      display: inline-block;
+      margin-left: 0.5rem;
+      vertical-align: middle;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 1rem;
+      z-index: 100;
+      padding: 0.625rem 1.25rem;
+      border-radius: 9999px;
+      background: #1ed760;
+      color: #121212;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 1rem;
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+    #site-header {
+      transition: top 0.3s ease, left 0.3s ease, right 0.3s ease;
+    }
+    #site-header.is-scrolled {
+      top: 0.5rem;
+      left: 0.75rem;
+      right: 0.75rem;
+    }
+    @media (min-width: 640px) {
+      #site-header.is-scrolled {
+        left: 1rem;
+        right: 1rem;
+      }
+    }
+    #site-nav {
+      transition: background-color 0.3s ease, box-shadow 0.3s ease, padding 0.3s ease, border-radius 0.3s ease;
+    }
+    #site-header.is-scrolled #site-nav {
+      padding-top: 0.625rem;
+      padding-bottom: 0.625rem;
+    }
+    .nav-link {
+      position: relative;
+      font-weight: 400;
+      padding: 0.375rem 0.75rem;
+      border-radius: 9999px;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+    .nav-link:hover,
+    .nav-link:focus-visible {
+      color: #fff;
+      background-color: rgba(255, 255, 255, 0.06);
+      outline: none;
+    }
+    .nav-link.is-active {
+      color: #fff;
+      font-weight: 700;
+    }
+    .nav-link.is-active::after {
+      content: '';
+      position: absolute;
+      bottom: 0.125rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0.25rem;
+      height: 0.25rem;
+      border-radius: 50%;
+      background: #1ed760;
+    }
+    .nav-mobile-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-mobile-panel.is-open {
+      grid-template-rows: 1fr;
+    }
+    .nav-mobile-panel > div {
+      overflow: hidden;
+    }
+    .nav-mobile-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.875rem 1rem;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      color: #b3b3b3;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+    .nav-mobile-link:hover,
+    .nav-mobile-link:focus-visible {
+      color: #fff;
+      background-color: rgba(255, 255, 255, 0.06);
+      outline: none;
+    }
+    .nav-mobile-link.is-active {
+      color: #fff;
+      background-color: rgba(30, 215, 96, 0.08);
+    }
+    .nav-mobile-link.is-active .nav-mobile-dot {
+      opacity: 1;
+    }
+    .nav-mobile-dot {
+      width: 0.375rem;
+      height: 0.375rem;
+      border-radius: 50%;
+      background: #1ed760;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .menu-toggle-icon line {
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      transform-origin: center;
+    }
+    .menu-toggle[aria-expanded="true"] .menu-bar-top {
+      transform: translateY(6px) rotate(45deg);
+    }
+    .menu-toggle[aria-expanded="true"] .menu-bar-mid {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    .menu-toggle[aria-expanded="true"] .menu-bar-bot {
+      transform: translateY(-6px) rotate(-45deg);
+    }
+    .nav-backdrop {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .nav-backdrop.is-visible {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+</head>
+<body class="bg-spotify-black text-white font-sans antialiased">
+
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <!-- Navigation -->
+  <header class="fixed top-4 left-4 right-4 z-50" id="site-header">
+    <div class="nav-backdrop fixed inset-0 z-40 bg-spotify-black/60 backdrop-blur-sm md:hidden" id="nav-backdrop" aria-hidden="true"></div>
+    <nav class="relative z-50 max-w-6xl mx-auto bg-spotify-surface/75 backdrop-blur-md rounded-2xl md:rounded-full px-4 sm:px-6 py-3 shadow-spotify-medium border border-white/5" id="site-nav" aria-label="Main navigation">
+      <div class="flex items-center justify-between gap-3">
+        <a href="#" class="flex items-center gap-2.5 min-w-0 cursor-pointer group shrink-0" aria-label="DB Optimizer home">
+          <img src="assets/logo.svg" alt="" width="36" height="36" class="rounded-lg shrink-0">
+          <span class="font-bold text-sm sm:text-base truncate group-hover:text-spotify-green transition-colors duration-200">
+            <span class="sm:hidden">DB Optimizer</span>
+            <span class="hidden sm:inline">Woocommerce DB Optimizer</span>
+          </span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-1 text-sm" id="desktop-nav">
+          <a href="#features" class="nav-link text-spotify-silver cursor-pointer" data-nav-link="features">Features</a>
+          <a href="#woocommerce" class="nav-link text-spotify-silver cursor-pointer" data-nav-link="woocommerce">WooCommerce</a>
+          <a href="#pricing" class="nav-link text-spotify-silver cursor-pointer" data-nav-link="pricing">Pricing</a>
+          <a href="#faq" class="nav-link text-spotify-silver cursor-pointer" data-nav-link="faq">FAQ</a>
+          <a href="../docs/index.html" class="nav-link text-spotify-silver cursor-pointer">Docs</a>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <a href="#pricing" class="hidden lg:inline-flex px-4 py-2 rounded-full text-sm font-bold text-spotify-silver hover:text-white hover:bg-white/5 transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-spotify-green">Install free</a>
+          <a href="#pricing" class="inline-flex px-3 sm:px-5 py-2 rounded-full bg-spotify-green text-spotify-black text-xs sm:text-sm font-bold hover:brightness-110 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white whitespace-nowrap">
+            <span class="sm:hidden">PRO · $59</span>
+            <span class="hidden sm:inline">Get PRO · $59/yr</span>
+          </a>
+          <button type="button" class="menu-toggle md:hidden flex items-center justify-center w-10 h-10 rounded-full bg-spotify-mid/80 border border-white/5 text-white cursor-pointer hover:bg-spotify-mid transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-spotify-green" id="menu-toggle" aria-expanded="false" aria-controls="mobile-nav-panel" aria-label="Open menu">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line class="menu-bar-top" x1="4" y1="6" x2="20" y2="6"></line>
+              <line class="menu-bar-mid" x1="4" y1="12" x2="20" y2="12"></line>
+              <line class="menu-bar-bot" x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-mobile-panel md:hidden" id="mobile-nav-panel">
+        <div>
+          <div class="pt-3 mt-3 border-t border-white/5 space-y-1" role="list">
+            <a href="#features" class="nav-mobile-link cursor-pointer" data-nav-link="features" role="listitem">
+              Features
+              <span class="nav-mobile-dot" aria-hidden="true"></span>
+            </a>
+            <a href="#woocommerce" class="nav-mobile-link cursor-pointer" data-nav-link="woocommerce" role="listitem">
+              WooCommerce
+              <span class="nav-mobile-dot" aria-hidden="true"></span>
+            </a>
+            <a href="#pricing" class="nav-mobile-link cursor-pointer" data-nav-link="pricing" role="listitem">
+              Pricing
+              <span class="nav-mobile-dot" aria-hidden="true"></span>
+            </a>
+            <a href="#faq" class="nav-mobile-link cursor-pointer" data-nav-link="faq" role="listitem">
+              FAQ
+              <span class="nav-mobile-dot" aria-hidden="true"></span>
+            </a>
+            <a href="../docs/index.html" class="nav-mobile-link cursor-pointer" role="listitem">
+              Docs
+              <span class="nav-mobile-dot" aria-hidden="true"></span>
+            </a>
+          </div>
+          <div class="pt-3 mt-3 border-t border-white/5 flex flex-col gap-2">
+            <a href="#pricing" class="inline-flex items-center justify-center w-full px-4 py-3 rounded-full border border-spotify-border-light text-sm font-semibold hover:bg-spotify-mid transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-spotify-green">Install free</a>
+            <a href="#pricing" class="inline-flex items-center justify-center w-full px-4 py-3 rounded-full bg-spotify-green text-spotify-black text-sm font-bold hover:brightness-110 transition-all duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Get PRO · $59/yr</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+
+    <!-- Hero -->
+    <section class="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 hero-glow overflow-hidden" aria-labelledby="hero-heading">
+      <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div>
+          <div class="hero-enter hero-enter-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-spotify-mid/80 backdrop-blur-sm text-xs font-semibold text-spotify-silver mb-6 border border-white/5">
+            <span class="w-2 h-2 rounded-full bg-spotify-green pulse-dot"></span>
+            WooCommerce database cleanup
+          </div>
+          <h1 id="hero-heading" class="hero-enter hero-enter-2 text-4xl sm:text-5xl lg:text-[3.25rem] font-bold leading-tight mb-6">
+            A leaner database.<br><span class="text-spotify-green">A faster store.</span>
+          </h1>
+          <p class="hero-enter hero-enter-3 text-lg text-spotify-silver mb-8 max-w-xl leading-relaxed">
+            Clean orders, HPOS tables, Action Scheduler backlog, and orphaned metadata. Every risky operation gets a backup first, so you can undo in one click.
+          </p>
+          <div class="hero-enter hero-enter-4 flex flex-col sm:flex-row gap-3 mb-8">
+            <a href="#pricing" class="inline-flex items-center justify-center px-8 py-3.5 rounded-full bg-spotify-green text-spotify-black font-bold text-sm hover:brightness-110 transition-all duration-200 cursor-pointer shadow-spotify-medium">
+              Add to WordPress
+            </a>
+            <a href="#features" class="inline-flex items-center justify-center px-8 py-3.5 rounded-full border border-spotify-border-light text-white font-semibold text-sm hover:bg-spotify-mid transition-colors duration-200 cursor-pointer">
+              See what's included
+            </a>
+          </div>
+          <ul class="hero-enter hero-enter-5 space-y-2 text-sm text-spotify-silver">
+            <li class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-spotify-green shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              WordPress 6.0+ · PHP 8.0+ · WooCommerce 7.0+
+            </li>
+            <li class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-spotify-green shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Free plan includes real cleanups, not just a report
+            </li>
+          </ul>
+        </div>
+
+        <!-- Health Score Mock -->
+        <div class="relative hero-enter hero-enter-5">
+          <div class="bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-6 sm:p-8 shadow-spotify-heavy border border-white/8 card-glow">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-spotify-silver mb-1">Health Score</p>
+                <p class="text-sm text-spotify-silver">Database health at a glance</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-spotify-warning/20 text-spotify-warning text-xs font-semibold">Fair</span>
+            </div>
+            <div class="flex items-center gap-8">
+              <div class="relative w-32 h-32 shrink-0">
+                <div class="gauge-ring absolute inset-0 rounded-full animate" style="--score: 0"></div>
+                <div class="absolute inset-2 rounded-full bg-spotify-surface flex items-center justify-center">
+                  <span class="text-4xl font-bold">62</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-3">
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-spotify-silver">Autoload weight</span><span class="text-spotify-negative font-semibold">-12</span></div>
+                  <div class="h-1.5 bg-spotify-mid rounded-full overflow-hidden"><div class="bar-fill h-full w-[70%] bg-spotify-negative rounded-full" data-width="70%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-spotify-silver">Action Scheduler</span><span class="text-spotify-warning font-semibold">-8</span></div>
+                  <div class="h-1.5 bg-spotify-mid rounded-full overflow-hidden"><div class="bar-fill h-full w-[45%] bg-spotify-warning rounded-full reveal-delay-1" data-width="45%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-spotify-silver">Transients</span><span class="text-spotify-info font-semibold">-5</span></div>
+                  <div class="h-1.5 bg-spotify-mid rounded-full overflow-hidden"><div class="bar-fill h-full w-[30%] bg-spotify-info rounded-full reveal-delay-2" data-width="30%"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-6 pt-5 border-t border-white/5 grid grid-cols-3 gap-4 text-center">
+              <div>
+                <p class="text-2xl font-bold">847<span class="text-sm text-spotify-silver">MB</span></p>
+                <p class="text-xs text-spotify-silver mt-1">Database size</p>
+              </div>
+              <div>
+                <p class="text-2xl font-bold">1.2<span class="text-sm text-spotify-silver">M</span></p>
+                <p class="text-xs text-spotify-silver mt-1">Scheduler rows</p>
+              </div>
+              <div>
+                <p class="text-2xl font-bold text-spotify-green">312<span class="text-sm">MB</span></p>
+                <p class="text-xs text-spotify-silver mt-1">Recoverable</p>
+              </div>
+            </div>
+          </div>
+          <div class="absolute -z-10 -bottom-4 -right-4 w-full h-full bg-spotify-green/8 rounded-xl blur-3xl mock-glow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem -->
+    <section class="section-panel section-panel-alt py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="problem-heading">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal text-center max-w-2xl mx-auto mb-14">
+          <h2 id="problem-heading" class="text-3xl sm:text-4xl font-bold mb-4">When did your store get this slow?</h2>
+          <p class="text-spotify-silver text-lg">WooCommerce databases grow quietly. Transients pile up, scheduler logs balloon, and generic cleaners never touch the tables that matter.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+          <article class="reveal reveal-delay-1 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-6 cursor-default border border-white/8">
+            <div class="w-12 h-12 rounded-full bg-spotify-mid flex items-center justify-center mb-4">
+              <svg class="w-6 h-6 text-spotify-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h3 class="font-bold text-lg mb-2">Slow queries &amp; checkout</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">Expired transients, orphaned metadata, and bloated tables make every page load and checkout step slower.</p>
+          </article>
+          <article class="reveal reveal-delay-2 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-6 cursor-default border border-white/8">
+            <div class="w-12 h-12 rounded-full bg-spotify-mid flex items-center justify-center mb-4">
+              <svg class="w-6 h-6 text-spotify-negative" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+            </div>
+            <h3 class="font-bold text-lg mb-2">Bloated database</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">Action Scheduler logs reach millions of rows. Old orders, abandoned carts, and post revisions inflate your database size.</p>
+          </article>
+          <article class="reveal reveal-delay-3 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-6 cursor-default border border-white/8">
+            <div class="w-12 h-12 rounded-full bg-spotify-mid flex items-center justify-center mb-4">
+              <svg class="w-6 h-6 text-spotify-info" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <h3 class="font-bold text-lg mb-2">Generic cleaners miss WooCommerce</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">Most plugins only clean transients and revisions. They ignore WooCommerce-specific bloat like HPOS orders and cart sessions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="how-heading">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal text-center max-w-2xl mx-auto mb-14">
+          <h2 id="how-heading" class="text-3xl sm:text-4xl font-bold mb-4">Check, clean, schedule</h2>
+          <p class="text-spotify-silver text-lg">Start with a full picture of your database, run targeted cleanups, then let PRO handle the rest on a schedule.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-8">
+          <div class="reveal reveal-delay-1 text-center">
+            <div class="w-16 h-16 rounded-full bg-spotify-green text-spotify-black font-bold text-xl flex items-center justify-center mx-auto mb-5 shadow-[0_0_24px_rgba(30,215,96,0.25)]">1</div>
+            <h3 class="font-bold text-lg mb-2">Check</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">Health Score, table sizes, autoload weight, fragmentation. You see what's costing you speed before deleting anything.</p>
+          </div>
+          <div class="reveal reveal-delay-2 text-center">
+            <div class="w-16 h-16 rounded-full bg-spotify-mid text-white font-bold text-xl flex items-center justify-center mx-auto mb-5 border border-white/10">2</div>
+            <h3 class="font-bold text-lg mb-2">Clean</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">Run cleanups for transients, revisions, logs, Action Scheduler, and more. Each one reports rows removed and MB freed.</p>
+          </div>
+          <div class="reveal reveal-delay-3 text-center">
+            <div class="w-16 h-16 rounded-full bg-spotify-mid text-white font-bold text-xl flex items-center justify-center mx-auto mb-5 border border-white/10">3</div>
+            <h3 class="font-bold text-lg mb-2">Schedule</h3>
+            <p class="text-spotify-silver text-sm leading-relaxed">With PRO, Autopilot runs daily, weekly, or monthly. Your database stays lean without you opening the plugin.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WooCommerce Deep -->
+    <section id="woocommerce" class="section-panel section-panel-warm py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="woo-heading">
+      <div class="max-w-6xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div class="reveal">
+            <p class="text-spotify-green font-semibold text-sm mb-3">WooCommerce-first</p>
+            <h2 id="woo-heading" class="text-3xl sm:text-4xl font-bold mb-6">Goes deeper than generic WordPress cleaners</h2>
+            <p class="text-spotify-silver text-lg mb-8 leading-relaxed">Most tools stop at transients and revisions. This plugin targets the tables that actually bloat a WooCommerce store.</p>
+            <ul class="space-y-5">
+              <li class="flex gap-3">
+                <svg class="w-5 h-5 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <div>
+                  <strong class="font-bold block">Action Scheduler</strong>
+                  <span class="text-spotify-silver text-sm">Completed, failed, and cancelled tasks older than 30 days</span>
+                </div>
+              </li>
+              <li class="flex gap-3">
+                <svg class="w-5 h-5 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <div>
+                  <strong class="font-bold block">Order Cleanup</strong>
+                  <span class="text-spotify-silver text-sm">Trashed, cancelled, and failed orders with full cascade delete</span>
+                </div>
+              </li>
+              <li class="flex gap-3">
+                <svg class="w-5 h-5 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <div>
+                  <strong class="font-bold block">HPOS-ready</strong>
+                  <span class="text-spotify-silver text-sm">Works with legacy post-based orders and High-Performance Order Storage</span>
+                </div>
+              </li>
+              <li class="flex gap-3">
+                <svg class="w-5 h-5 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <div>
+                  <strong class="font-bold block">Abandoned cart sessions</strong>
+                  <span class="text-spotify-silver text-sm">Orphaned cart sessions older than 30 days</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="reveal reveal-delay-2 bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-6 shadow-spotify-heavy border border-white/8 card-glow">
+            <p class="text-xs font-bold uppercase tracking-wider text-spotify-silver mb-4">Order Cleanup <span class="text-spotify-green normal-case tracking-normal font-semibold">(PRO)</span></p>
+            <div class="space-y-3 mb-5">
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 rounded-full bg-spotify-mid text-xs font-semibold">Trashed</span>
+                <span class="px-3 py-1 rounded-full bg-spotify-mid text-xs font-semibold">Cancelled</span>
+                <span class="px-3 py-1 rounded-full bg-spotify-mid text-xs font-semibold">Failed</span>
+              </div>
+              <div class="flex items-center gap-3 text-sm">
+                <span class="text-spotify-silver">Older than</span>
+                <span class="px-3 py-1.5 rounded-full bg-spotify-mid font-semibold">90 days</span>
+              </div>
+            </div>
+            <div class="bg-spotify-mid rounded-lg p-4 mb-4">
+              <p class="text-xs text-spotify-silver mb-1">Dry-run preview</p>
+              <p class="text-2xl font-bold">1,847 <span class="text-sm font-normal text-spotify-silver">orders</span></p>
+              <p class="text-sm text-spotify-green mt-1">~142 MB recoverable</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-spotify-silver">
+              <svg class="w-4 h-4 text-spotify-green" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              Automatic backup before deletion · 1-click restore
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features comparison -->
+    <section id="features" class="py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="features-heading">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal text-center max-w-2xl mx-auto mb-10">
+          <p class="text-spotify-green font-semibold text-sm mb-3">Compare plans</p>
+          <h2 id="features-heading" class="text-3xl sm:text-4xl font-bold mb-4">Free vs PRO</h2>
+          <p class="text-spotify-silver text-lg">Free shows the full picture and runs real cleanups. PRO adds automation, deep WooCommerce cleanup, and safety nets.</p>
+        </div>
+
+        <!-- Plan summary cards -->
+        <div class="grid md:grid-cols-2 gap-4 mb-8">
+          <article class="reveal reveal-delay-1 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-5 sm:p-6 border border-white/8">
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 class="font-bold text-lg">Free</h3>
+                <p class="text-sm text-spotify-silver mt-0.5">Diagnose + manual cleanups</p>
+              </div>
+              <p class="text-2xl font-bold shrink-0">$0</p>
+            </div>
+            <ul class="space-y-2 text-sm text-spotify-silver">
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Full Health Score &amp; diagnostics</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>5 Quick Clean types (manual)</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Index Advisor (view only)</li>
+            </ul>
+          </article>
+          <article class="reveal reveal-delay-2 card-glow bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-5 sm:p-6 border-2 compare-pro-card relative shadow-spotify-medium">
+            <span class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-spotify-green text-spotify-black text-[10px] font-bold uppercase tracking-btn">Best value</span>
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 class="font-bold text-lg text-spotify-green">PRO</h3>
+                <p class="text-sm text-spotify-silver mt-0.5">Automate + deep cleanup</p>
+              </div>
+              <p class="text-2xl font-bold shrink-0">$59<span class="text-sm font-normal text-spotify-silver">/yr</span></p>
+            </div>
+            <ul class="space-y-2 text-sm text-spotify-silver">
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Everything in Free</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Autopilot + Order Cleanup (HPOS)</li>
+              <li class="flex gap-2"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Backups, reports &amp; priority support</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mb-6 text-xs text-spotify-silver">
+          <span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 text-spotify-green" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Included</span>
+          <span class="inline-flex items-center gap-1.5"><span class="compare-badge compare-badge-partial">Partial</span> Limited in Free</span>
+          <span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 text-spotify-border" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg> PRO only</span>
+        </div>
+
+        <div class="compare-scroll rounded-lg border border-white/5 shadow-spotify-medium bg-spotify-surface">
+          <table class="compare-table w-full text-sm">
+            <thead>
+              <tr class="bg-spotify-surface border-b border-white/5">
+                <th class="text-left p-4 sm:p-5 font-bold">Feature</th>
+                <th class="p-4 sm:p-5 font-bold text-center">
+                  <span class="block">Free</span>
+                  <span class="block text-xs font-normal text-spotify-silver mt-0.5">$0</span>
+                </th>
+                <th class="p-4 sm:p-5 font-bold text-center text-spotify-green compare-pro-col">
+                  <span class="block">PRO</span>
+                  <span class="block text-xs font-normal text-spotify-silver mt-0.5">$59/yr</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5">
+
+              <!-- Diagnose -->
+              <tr class="compare-cat-row">
+                <td colspan="3" class="px-4 sm:px-5 py-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-spotify-silver">Diagnose</span>
+                  <span class="block text-xs text-spotify-border mt-0.5 hidden sm:block">Know what's slowing your store</span>
+                </td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Health Score</span>
+                  <span class="compare-feature-desc">0–100 score with factor breakdown</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Database Overview</span>
+                  <span class="compare-feature-desc">Total size + pie chart of largest tables</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Table Sizes &amp; Fragmentation</span>
+                  <span class="compare-feature-desc">Per-table size, row count, fragmentation</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Autoload Weight</span>
+                  <span class="compare-feature-desc">Risk level for options loaded on every request</span>
+                </td>
+                <td class="p-4 text-center"><span class="compare-badge compare-badge-partial">View</span></td>
+                <td class="p-4 text-center compare-pro-col"><span class="compare-badge compare-badge-pro">Manage</span></td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Index Advisor</span>
+                  <span class="compare-feature-desc">Detects missing high-impact indexes</span>
+                </td>
+                <td class="p-4 text-center"><span class="compare-badge compare-badge-partial">View</span></td>
+                <td class="p-4 text-center compare-pro-col"><span class="compare-badge compare-badge-pro">Apply</span></td>
+              </tr>
+
+              <!-- Manual clean -->
+              <tr class="compare-cat-row">
+                <td colspan="3" class="px-4 sm:px-5 py-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-spotify-silver">Manual clean</span>
+                  <span class="block text-xs text-spotify-border mt-0.5 hidden sm:block">One-click cleanups with before/after stats</span>
+                </td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Quick Clean</span>
+                  <span class="compare-feature-desc">Transients, revisions, WC logs, spam, Action Scheduler</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Rows removed &amp; MB freed</span>
+                  <span class="compare-feature-desc">Every cleanup shows exact impact</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+
+              <!-- Deep WooCommerce clean -->
+              <tr class="compare-cat-row">
+                <td colspan="3" class="px-4 sm:px-5 py-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-spotify-green">Deep WooCommerce clean</span>
+                  <span class="block text-xs text-spotify-border mt-0.5 hidden sm:block">PRO exclusive</span>
+                </td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Order Cleanup <span class="compare-badge-flagship">Flagship</span></span>
+                  <span class="compare-feature-desc">Trashed, cancelled &amp; failed orders · HPOS + legacy · dry-run preview</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Orphan Metadata &amp; Cart Sessions</span>
+                  <span class="compare-feature-desc">Disconnected postmeta/termmeta + abandoned carts (&gt;30 days)</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Optimize Tables</span>
+                  <span class="compare-feature-desc">Defragment fragmented tables · recover disk space</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Orphan Media</span>
+                  <span class="compare-feature-desc">Cleans orphaned attachment records. Files on disk stay safe.</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Autoload Manager</span>
+                  <span class="compare-feature-desc">Find orphan autoload options from uninstalled plugins</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+
+              <!-- Automate -->
+              <tr class="compare-cat-row">
+                <td colspan="3" class="px-4 sm:px-5 py-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-spotify-green">Automate</span>
+                  <span class="block text-xs text-spotify-border mt-0.5 hidden sm:block">Runs on a schedule you set</span>
+                </td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Autopilot</span>
+                  <span class="compare-feature-desc">Daily, weekly, or monthly scheduled cleanups</span>
+                </td>
+                <td class="p-4 text-center"><span class="compare-badge compare-badge-partial">Manual</span></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Weekly Report</span>
+                  <span class="compare-feature-desc">Health Score, size, fragmentation. Delivered by email or Slack.</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+
+              <!-- Safety & support -->
+              <tr class="compare-cat-row">
+                <td colspan="3" class="px-4 sm:px-5 py-2.5">
+                  <span class="text-xs font-bold uppercase tracking-wider text-spotify-silver">Safety &amp; support</span>
+                  <span class="block text-xs text-spotify-border mt-0.5 hidden sm:block">Backups and help when you need it</span>
+                </td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Backups &amp; 1-Click Restore</span>
+                  <span class="compare-feature-desc">Surgical snapshot before every destructive operation</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+              <tr data-pro-only="true" class="hover:bg-spotify-mid/20 transition-colors duration-200">
+                <td class="p-4 sm:px-5 sm:py-3.5">
+                  <span class="compare-feature-name">Priority Support</span>
+                  <span class="compare-feature-desc">In-dashboard chat · email replies · notification badge</span>
+                </td>
+                <td class="p-4 text-center"><svg class="compare-icon compare-icon-no" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><title>Not included</title><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></td>
+                <td class="p-4 text-center compare-pro-col"><svg class="compare-icon compare-icon-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><title>Included</title><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></td>
+              </tr>
+
+              <!-- CTA row -->
+              <tr class="compare-cta-row">
+                <td class="p-4 sm:p-5 hidden sm:table-cell"></td>
+                <td class="p-4 sm:p-5 text-center">
+                  <a href="#pricing" class="compare-cta-btn px-4 py-2.5 rounded-full border border-spotify-border-light text-xs font-semibold hover:bg-spotify-mid transition-colors duration-200 cursor-pointer">Install free</a>
+                </td>
+                <td class="p-4 sm:p-5 text-center compare-pro-col-strong">
+                  <a href="#pricing" class="compare-cta-btn px-4 py-2.5 rounded-full bg-spotify-green text-spotify-black text-xs font-bold hover:brightness-110 transition-all duration-200 cursor-pointer">Get PRO</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="text-center text-xs text-spotify-silver mt-6">All plans require WordPress 6.0+, PHP 8.0+, WooCommerce 7.0+. PRO payment via Stripe inside the plugin.</p>
+      </div>
+    </section>
+
+    <!-- Trust / Security -->
+    <section class="section-panel section-panel-alt py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="trust-heading">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal text-center max-w-2xl mx-auto mb-14">
+          <h2 id="trust-heading" class="text-3xl sm:text-4xl font-bold mb-4">Safe on production stores</h2>
+          <p class="text-spotify-silver text-lg">Batch processing, backups, and HPOS support built in from day one.</p>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <article class="reveal reveal-delay-1 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-5 border border-white/8">
+            <svg class="w-8 h-8 text-spotify-green mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <h3 class="font-bold mb-1">1-Click Restore</h3>
+            <p class="text-spotify-silver text-sm">Automatic snapshot before every destructive operation. Undo with one click.</p>
+          </article>
+          <article class="reveal reveal-delay-2 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-5 border border-white/8">
+            <svg class="w-8 h-8 text-spotify-green mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <h3 class="font-bold mb-1">Never times out</h3>
+            <p class="text-spotify-silver text-sm">Processes 500 rows at a time with throttling. Works on million-row databases.</p>
+          </article>
+          <article class="reveal reveal-delay-3 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-5 border border-white/8">
+            <svg class="w-8 h-8 text-spotify-green mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <h3 class="font-bold mb-1">HPOS Compatible</h3>
+            <p class="text-spotify-silver text-sm">Detects and supports both legacy and High-Performance Order Storage modes.</p>
+          </article>
+          <article class="reveal reveal-delay-4 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-5 border border-white/8">
+            <svg class="w-8 h-8 text-spotify-green mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <h3 class="font-bold mb-1">Server-side security</h3>
+            <p class="text-spotify-silver text-sm">Destructive SQL is cryptographically signed and verified before execution.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Autopilot -->
+    <section class="py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="autopilot-heading">
+      <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+        <div class="order-2 lg:order-1 reveal reveal-delay-1 bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-6 shadow-spotify-heavy border border-white/8 card-glow">
+          <p class="text-xs font-bold uppercase tracking-wider text-spotify-silver mb-4">Autopilot <span class="text-spotify-green normal-case tracking-normal font-semibold">(PRO)</span></p>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between p-3 rounded-lg bg-spotify-mid">
+              <span class="text-sm font-semibold">Schedule</span>
+              <span class="px-3 py-1 rounded-full bg-spotify-green/20 text-spotify-green text-xs font-bold">Weekly</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-lg bg-spotify-mid">
+              <span class="text-sm font-semibold">Next run</span>
+              <span class="text-sm text-spotify-silver">Mon, Jun 16 · 3:00 AM</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-lg bg-spotify-mid">
+              <span class="text-sm font-semibold">Last run</span>
+              <span class="text-sm text-spotify-green">Removed 24,891 rows · 89 MB freed</span>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-spotify-card text-xs text-spotify-silver">Transients</span>
+            <span class="px-2.5 py-1 rounded-full bg-spotify-card text-xs text-spotify-silver">Revisions</span>
+            <span class="px-2.5 py-1 rounded-full bg-spotify-card text-xs text-spotify-silver">Logs</span>
+            <span class="px-2.5 py-1 rounded-full bg-spotify-card text-xs text-spotify-silver">Scheduler</span>
+            <span class="px-2.5 py-1 rounded-full bg-spotify-card text-xs text-spotify-silver">Orphan meta</span>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2 reveal">
+          <p class="text-spotify-green font-semibold text-sm mb-3">Hands-off maintenance</p>
+          <h2 id="autopilot-heading" class="text-3xl sm:text-4xl font-bold mb-6">Set the schedule once</h2>
+          <p class="text-spotify-silver text-lg mb-6 leading-relaxed">Autopilot runs your cleaners daily, weekly, or monthly. No manual passes needed to keep the database lean.</p>
+          <p class="text-spotify-silver text-sm leading-relaxed">PRO also sends weekly health reports to email or Slack: score, size, fragmentation, autoload weight, and what's still cleanable.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing" class="section-panel section-panel-warm py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="pricing-heading">
+      <div class="max-w-4xl mx-auto">
+        <div class="reveal text-center mb-14">
+          <h2 id="pricing-heading" class="text-3xl sm:text-4xl font-bold mb-4">One plan, one price</h2>
+          <p class="text-spotify-silver text-lg">Install free. Upgrade when you want automation and deep cleanup.</p>
+        </div>
+        <div class="grid md:grid-cols-2 gap-6">
+          <!-- Free -->
+          <article class="reveal reveal-delay-1 card-glow bg-spotify-surface/80 backdrop-blur-sm rounded-xl p-8 border border-white/8 flex flex-col">
+            <h3 class="font-bold text-xl mb-1">Free</h3>
+            <p class="text-spotify-silver text-sm mb-6">Full diagnostics + manual cleanups</p>
+            <p class="text-4xl font-bold mb-6">$0</p>
+            <ul class="space-y-3 mb-8 flex-1 text-sm">
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Health Score &amp; diagnostics</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Quick Clean (5 cleanup types)</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Index Advisor (view only)</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Table size diagnostics</li>
+            </ul>
+            <a href="#" class="inline-flex items-center justify-center w-full px-6 py-3 rounded-full border border-spotify-border-light font-semibold text-sm hover:bg-spotify-mid transition-colors duration-200 cursor-pointer">Install free</a>
+          </article>
+          <!-- PRO -->
+          <article class="reveal reveal-delay-2 card-glow bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-8 border-2 border-spotify-green relative flex flex-col shadow-spotify-medium">
+            <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-spotify-green text-spotify-black text-xs font-bold uppercase tracking-btn">Most popular</span>
+            <h3 class="font-bold text-xl mb-1">PRO</h3>
+            <p class="text-spotify-silver text-sm mb-6">Automation + deep WooCommerce cleanup</p>
+            <p class="text-4xl font-bold mb-1">$59<span class="text-lg font-normal text-spotify-silver">/year</span></p>
+            <p class="text-xs text-spotify-silver mb-6">Pay via Stripe inside the plugin</p>
+            <ul class="space-y-3 mb-8 flex-1 text-sm">
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Everything in Free</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Autopilot scheduled cleanups</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Order Cleanup (HPOS + legacy)</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Backups &amp; 1-click restore</li>
+              <li class="flex gap-2 text-spotify-silver"><svg class="w-4 h-4 text-spotify-green shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Weekly reports &amp; priority support</li>
+            </ul>
+            <a href="#" class="inline-flex items-center justify-center w-full px-6 py-3 rounded-full bg-spotify-green text-spotify-black font-bold text-sm hover:brightness-110 transition-all duration-200 cursor-pointer">Get PRO · $59/yr</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Support -->
+    <section class="py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="support-heading">
+      <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+        <div class="reveal">
+          <h2 id="support-heading" class="text-3xl sm:text-4xl font-bold mb-4">Support without leaving WordPress</h2>
+          <p class="text-spotify-silver text-lg leading-relaxed">PRO users get priority support through an in-dashboard chat. Send a message from your store and get a reply by email, plus a notification badge in WordPress admin.</p>
+        </div>
+        <div class="reveal reveal-delay-2 bg-spotify-surface/90 backdrop-blur-sm rounded-xl p-6 shadow-spotify-medium border border-white/8 card-glow">
+          <div class="flex items-center gap-3 mb-4 pb-4 border-b border-white/5">
+            <div class="w-8 h-8 rounded-full bg-spotify-green flex items-center justify-center">
+              <svg class="w-4 h-4 text-spotify-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            </div>
+            <div>
+              <p class="font-bold text-sm">Priority Support</p>
+              <p class="text-xs text-spotify-silver">DB Optimizer · PRO</p>
+            </div>
+          </div>
+          <div class="space-y-3 mb-4">
+            <div class="bg-spotify-mid rounded-lg p-3 max-w-[85%]">
+              <p class="text-sm">Can I safely delete orders older than 6 months?</p>
+            </div>
+            <div class="bg-spotify-green/10 border border-spotify-green/20 rounded-lg p-3 max-w-[85%] ml-auto">
+              <p class="text-sm">Yes. Run Order Cleanup with a dry-run preview first. Every row is backed up before deletion, and you can restore with one click.</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" placeholder="Type a message..." disabled class="flex-1 px-4 py-2.5 rounded-full bg-spotify-mid text-sm text-spotify-silver shadow-spotify-inset border-0 outline-none" aria-label="Message input (demo)">
+            <button type="button" disabled class="w-10 h-10 rounded-full bg-spotify-green flex items-center justify-center shrink-0" aria-label="Send message (demo)">
+              <svg class="w-4 h-4 text-spotify-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section-panel section-panel-alt py-20 px-4 sm:px-6 lg:px-8" aria-labelledby="faq-heading">
+      <div class="max-w-3xl mx-auto">
+        <div class="reveal text-center mb-14">
+          <h2 id="faq-heading" class="text-3xl sm:text-4xl font-bold mb-4">Common questions</h2>
+        </div>
+        <div class="space-y-3" id="faq-list">
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              Will it break my store?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">No. Destructive operations create an automatic backup first, and you can restore with one click. The plugin only removes safe, disposable data: expired transients, spam comments, and orders you explicitly choose to delete.</p></div>
+            </div>
+          </div>
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              Does it work with HPOS?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">Yes. The plugin detects and supports both legacy post-based order storage and WooCommerce's High-Performance Order Storage (HPOS).</p></div>
+            </div>
+          </div>
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              Will it work on large stores?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">Yes. All operations process in batches of 500 rows with throttling. No 504 timeouts, even on databases with millions of rows.</p></div>
+            </div>
+          </div>
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              Do I need a separate backup?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">We still recommend a full database backup before major cleanups. The plugin also creates surgical snapshots of every row it deletes (orders, media), stored securely with 1-click restore.</p></div>
+            </div>
+          </div>
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              Are media files deleted from disk?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">No. Orphan Media only removes orphaned database records. Your actual files on disk are preserved.</p></div>
+            </div>
+          </div>
+          <div class="faq-item bg-spotify-surface rounded-lg border border-white/5 overflow-hidden">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between p-5 text-left font-bold cursor-pointer hover:bg-spotify-mid/50 transition-colors duration-200" aria-expanded="false">
+              How do I pay for PRO?
+              <svg class="faq-icon w-5 h-5 text-spotify-silver shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="faq-answer grid">
+              <div><p class="px-5 pb-5 text-spotify-silver text-sm leading-relaxed">$59/year via Stripe, directly inside the plugin. No need to leave WordPress. Cancel anytime.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="relative py-24 px-4 sm:px-6 lg:px-8 overflow-hidden" aria-labelledby="cta-heading">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_100%,rgba(30,215,96,0.1),transparent)] pointer-events-none" aria-hidden="true"></div>
+      <div class="max-w-3xl mx-auto text-center relative">
+        <h2 id="cta-heading" class="reveal text-3xl sm:text-4xl lg:text-5xl font-bold mb-6">Start with a free cleanup</h2>
+        <p class="reveal reveal-delay-1 text-spotify-silver text-lg mb-8 max-w-xl mx-auto">See your Health Score and recover space today. Upgrade to PRO when you're ready for automation.</p>
+        <div class="reveal reveal-delay-2 flex flex-col sm:flex-row gap-3 justify-center">
+          <a href="#pricing" class="inline-flex items-center justify-center px-10 py-4 rounded-full bg-spotify-green text-spotify-black font-bold text-sm hover:brightness-110 transition-all duration-200 cursor-pointer shadow-spotify-heavy">Get started free</a>
+          <a href="#pricing" class="inline-flex items-center justify-center px-10 py-4 rounded-full border border-spotify-border-light font-semibold text-sm hover:bg-spotify-mid transition-colors duration-200 cursor-pointer">Get PRO · $59/yr</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 py-10 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/logo.svg" alt="" width="28" height="28" class="rounded-md">
+        <span class="text-sm font-bold">Woocommerce DB Optimizer</span>
+      </div>
+      <p class="text-xs text-spotify-silver">© 2026 Deyvid Henrique Pereira · <a href="https://wooptz.online" class="hover:text-white transition-colors duration-200 cursor-pointer">wooptz.online</a></p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var header = document.getElementById('site-header');
+      var nav = document.getElementById('site-nav');
+      var menuToggle = document.getElementById('menu-toggle');
+      var mobilePanel = document.getElementById('mobile-nav-panel');
+      var navBackdrop = document.getElementById('nav-backdrop');
+      var navLinks = document.querySelectorAll('[data-nav-link]');
+      var sections = ['features', 'woocommerce', 'pricing', 'faq']
+        .map(function (id) { return document.getElementById(id); })
+        .filter(Boolean);
+      var activeSection = '';
+
+      function setMobileMenu(open) {
+        if (!menuToggle || !mobilePanel) return;
+        menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        mobilePanel.classList.toggle('is-open', open);
+        if (navBackdrop) navBackdrop.classList.toggle('is-visible', open);
+        document.body.style.overflow = open ? 'hidden' : '';
+      }
+
+      function setActiveNav(sectionId) {
+        if (sectionId === activeSection) return;
+        activeSection = sectionId;
+        navLinks.forEach(function (link) {
+          var isActive = link.getAttribute('data-nav-link') === sectionId;
+          link.classList.toggle('is-active', isActive);
+          if (isActive) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      if (menuToggle && mobilePanel) {
+        menuToggle.addEventListener('click', function () {
+          setMobileMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
+        });
+        if (navBackdrop) {
+          navBackdrop.addEventListener('click', function () { setMobileMenu(false); });
+        }
+        mobilePanel.querySelectorAll('a[href^="#"]').forEach(function (link) {
+          link.addEventListener('click', function () { setMobileMenu(false); });
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') setMobileMenu(false);
+        });
+        window.addEventListener('resize', function () {
+          if (window.innerWidth >= 768) setMobileMenu(false);
+        });
+      }
+
+      if (header && nav) {
+        window.addEventListener('scroll', function () {
+          var scrolled = window.scrollY > 48;
+          header.classList.toggle('is-scrolled', scrolled);
+          nav.classList.toggle('bg-spotify-surface/90', scrolled);
+          nav.classList.toggle('shadow-spotify-heavy', scrolled);
+          nav.classList.toggle('border-white/10', scrolled);
+          nav.classList.toggle('bg-spotify-surface/75', !scrolled);
+          nav.classList.toggle('shadow-spotify-medium', !scrolled);
+          nav.classList.toggle('border-white/5', !scrolled);
+        }, { passive: true });
+      }
+
+      if (sections.length && 'IntersectionObserver' in window) {
+        var sectionObserver = new IntersectionObserver(function (entries) {
+          var visible = entries
+            .filter(function (entry) { return entry.isIntersecting; })
+            .sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; });
+          if (visible.length) setActiveNav(visible[0].target.id);
+        }, { rootMargin: '-40% 0px -45% 0px', threshold: [0, 0.15, 0.35, 0.55] });
+
+        sections.forEach(function (section) { sectionObserver.observe(section); });
+      }
+
+      if (!prefersReduced && 'IntersectionObserver' in window) {
+        var revealObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+        document.querySelectorAll('.reveal, .section-panel').forEach(function (el) {
+          revealObserver.observe(el);
+        });
+
+        var barObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.querySelectorAll('.bar-fill').forEach(function (bar) {
+                bar.classList.add('is-visible');
+              });
+              barObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.3 });
+
+        var heroMock = document.querySelector('.hero-enter-5 .bg-spotify-surface');
+        if (heroMock) barObserver.observe(heroMock);
+      } else {
+        document.querySelectorAll('.reveal, .section-panel').forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+        document.querySelectorAll('.bar-fill').forEach(function (bar) {
+          bar.classList.add('is-visible');
+        });
+      }
+
+      document.querySelectorAll('.faq-trigger').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var item = btn.closest('.faq-item');
+          var answer = item.querySelector('.faq-answer');
+          var icon = item.querySelector('.faq-icon');
+          var isOpen = answer.classList.contains('open');
+
+          document.querySelectorAll('.faq-item').forEach(function (other) {
+            other.querySelector('.faq-answer').classList.remove('open');
+            other.querySelector('.faq-trigger').setAttribute('aria-expanded', 'false');
+            other.querySelector('.faq-icon').style.transform = '';
+          });
+
+          if (!isOpen) {
+            answer.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+            icon.style.transform = 'rotate(180deg)';
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
